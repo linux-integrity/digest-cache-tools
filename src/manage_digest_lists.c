@@ -512,7 +512,7 @@ static void usage(char *progname)
 	printf("Usage: %s <options>\n", progname);
 	printf("Options:\n");
 	printf("\t-d <directory>: directory digest lists are written to\n"
-	       "\t-i <input>: input digest list for an operation"
+	       "\t-i <input>: input digest list for an operation\n"
 	       "\t-L: input is a list of files/directories\n"
 	       "\t-a <algo>: digest list algorithm\n"
 	       "\t-f <format>: digest list format\n"
