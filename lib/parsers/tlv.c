@@ -30,21 +30,13 @@
 struct tlv_parse_ctx {
 	const char *digest_list_path;
 	size_t digest_list_path_len;
-	__u64 parsed_num_entries;
+	__u32 parsed_num_entries;
 	enum hash_algo algo;
 	enum ops op;
 };
 
-const char *digest_list_fields_str[] = {
-	FOR_EACH_DIGEST_LIST_FIELD(GENERATE_STRING)
-};
-
-const char *digest_list_entry_fields_str[] = {
-	FOR_EACH_DIGEST_LIST_ENTRY_FIELD(GENERATE_STRING)
-};
-
 static int parse_digest_list_algo(struct tlv_parse_ctx *ctx,
-				  enum digest_list_fields __unused field,
+				  enum tlv_digest_list_fields __unused field,
 				  const __u8 *field_data, __u32 field_data_len)
 {
 	__u16 _algo;
@@ -59,7 +51,7 @@ static int parse_digest_list_algo(struct tlv_parse_ctx *ctx,
 }
 
 static int parse_entry_digest(struct tlv_parse_ctx *ctx,
-			      enum digest_list_entry_fields __unused field,
+			      enum tlv_digest_list_entry_fields __unused field,
 			      const __u8 *field_data, __u32 field_data_len)
 {
 	int i;
@@ -79,7 +71,7 @@ static int parse_entry_digest(struct tlv_parse_ctx *ctx,
 }
 
 static int parse_entry_path(struct tlv_parse_ctx *ctx,
-			    enum digest_list_entry_fields __unused field,
+			    enum tlv_digest_list_entry_fields __unused field,
 			    const __u8 *field_data,
 			    __u32 __unused field_data_len)
 {
@@ -133,11 +125,11 @@ static int digest_list_entry_callback(void * callback_data, __u16 field,
 	int ret;
 
 	switch (field) {
-	case DIGEST_LIST_ENTRY_DIGEST:
+	case TLV_DIGEST_LIST_ENTRY_DIGEST:
 		ret = parse_entry_digest(ctx, field, field_data,
 					 field_data_len);
 		break;
-	case DIGEST_LIST_ENTRY_PATH:
+	case TLV_DIGEST_LIST_ENTRY_PATH:
 		ret = parse_entry_path(ctx, field, field_data, field_data_len);
 		break;
 	default:
@@ -151,12 +143,11 @@ static int digest_list_entry_callback(void * callback_data, __u16 field,
 }
 
 static int parse_digest_list_entry(struct tlv_parse_ctx *ctx,
-				   enum digest_list_fields __unused field,
+				   enum tlv_digest_list_fields __unused field,
 				   const __u8 *field_data, __u32 field_data_len)
 {
 	return tlv_parse(digest_list_entry_callback, ctx, field_data,
-			 field_data_len, digest_list_entry_fields_str,
-			 DIGEST_LIST_ENTRY_FIELD__LAST);
+			 field_data_len);
 }
 
 static int digest_list_callback(void *callback_data, __u16 field,
@@ -167,11 +158,11 @@ static int digest_list_callback(void *callback_data, __u16 field,
 	int ret;
 
 	switch (field) {
-	case DIGEST_LIST_ALGO:
+	case TLV_DIGEST_LIST_ALGO:
 		ret = parse_digest_list_algo(ctx, field, field_data,
 					     field_data_len);
 		break;
-	case DIGEST_LIST_ENTRY:
+	case TLV_DIGEST_LIST_ENTRY:
 		ret = parse_digest_list_entry(ctx, field, field_data,
 					      field_data_len);
 		break;
@@ -193,6 +184,5 @@ int tlv_list_parse(const char *digest_list_path, __u8 *data, size_t data_len,
 		.digest_list_path_len = strlen(digest_list_path)
 	};
 
-	return tlv_parse(digest_list_callback, &ctx, data, data_len,
-			 digest_list_fields_str, DIGEST_LIST_FIELD__LAST);
+	return tlv_parse(digest_list_callback, &ctx, data, data_len);
 }

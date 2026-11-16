@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0
 /*
- * Copyright (C) 2023-2024 Huawei Technologies Duesseldorf GmbH
+ * Copyright (C) 2023-2026 Huawei Technologies Duesseldorf GmbH
  *
  * Author: Roberto Sassu <roberto.sassu@huawei.com>
  *
@@ -8,9 +8,9 @@
  */
 
 #define pr_fmt(fmt) "tlv_parser: "fmt
+#include <linux/kernel.h>
+#include <linux/string.h>
 #include <tlv_parser.h>
-
-#include "common.h"
 
 /**
  * tlv_parse - Parse TLV data
@@ -18,70 +18,54 @@
  * @callback_data: Opaque data to supply to the callback function
  * @data: Data to parse
  * @data_len: Length of @data
- * @fields: Array of field strings
- * @num_fields: Number of elements of @fields
  *
  * Parse the TLV data format and call the supplied callback function for each
- * entry, passing also the opaque data pointer.
+ * entry, passing also the opaque data pointer. The callback function decides
+ * how to process data depending on the field.
  *
- * The callback function decides how to process data depending on the field.
+ * A callback error halts the whole parsing. Also, empty fields (with zero
+ * length) are accepted, so callback implementers must not read past the end of
+ * the buffer. Finally, since field IDs are not validated, callback implementers
+ * must ignore the unknown ones.
  *
- * Return: 0 on success, a negative value on error.
+ * Return: Zero on success, a negative value on error.
  */
-int tlv_parse(callback callback, void *callback_data, const __u8 *data,
-	      size_t data_len, const char **fields __unused, __u32 num_fields)
+int tlv_parse(tlv_callback callback, void *callback_data, const u8 *data,
+	      size_t data_len)
 {
-	const __u8 *data_ptr = data;
-	struct tlv_entry *entry;
-	__u16 parsed_field;
-	__u32 len;
+	const u8 *data_ptr = data;
+	struct tlv_entry entry;
+	u16 parsed_field;
+	u32 field_len;
 	int ret;
 
-	if (data_len > UINT32_MAX) {
-		pr_debug("Data too big, size: %zd\n", data_len);
-		return -E2BIG;
-	}
-
 	while (data_len) {
-		if (data_len < sizeof(*entry))
+		if (data_len < sizeof(entry))
 			return -EBADMSG;
 
-		entry = (struct tlv_entry *)data_ptr;
-		data_ptr += sizeof(*entry);
-		data_len -= sizeof(*entry);
+		memcpy(&entry, data_ptr, sizeof(entry));
+		data_ptr += sizeof(entry);
+		data_len -= sizeof(entry);
 
-		parsed_field = __be16_to_cpu(entry->field);
-		if (parsed_field >= num_fields) {
-			pr_debug("Invalid field %u, max: %u\n",
-				 parsed_field, num_fields - 1);
-			return -EBADMSG;
-		}
+		parsed_field = __be16_to_cpu(entry.field);
+		field_len = __be32_to_cpu(entry.length);
 
-		len = __be32_to_cpu(entry->length);
-
-		if (data_len < len)
+		if (data_len < field_len)
 			return -EBADMSG;
 
-		pr_debug("Data: field: %s, len: %u\n", fields[parsed_field],
-			 len);
+		pr_debug("Data: field: %u, len: %u\n", parsed_field, field_len);
 
-		if (!len)
-			continue;
-
-		ret = callback(callback_data, parsed_field, data_ptr, len);
+		/* Zero field_len is allowed (e.g. for flags). */
+		ret = callback(callback_data, parsed_field, data_ptr,
+			       field_len);
 		if (ret < 0) {
-			pr_debug("Parsing of field %s failed, ret: %d\n",
-				 fields[parsed_field], ret);
+			pr_debug("Parsing of field %u failed, ret: %d\n",
+				 parsed_field, ret);
 			return ret;
 		}
 
-		data_ptr += len;
-		data_len -= len;
-	}
-
-	if (data_len) {
-		pr_debug("Excess data: %zu bytes\n", data_len);
-		return -EBADMSG;
+		data_ptr += field_len;
+		data_len -= field_len;
 	}
 
 	return 0;

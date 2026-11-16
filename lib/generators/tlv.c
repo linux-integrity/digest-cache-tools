@@ -111,6 +111,7 @@ void *tlv_list_gen_new(int __unused dirfd, char *input, char *output,
 		       enum hash_algo algo)
 {
 	struct tlv_struct *tlv;
+	__u16 _tlv_digest_type;
 	__u16 _algo;
 	__u32 _num_entries;
 	int ret;
@@ -129,13 +130,17 @@ void *tlv_list_gen_new(int __unused dirfd, char *input, char *output,
 	tlv->algo = algo;
 
 	_algo = __cpu_to_be16(algo);
-	write_entry(NULL, &tlv->outer_entry, DIGEST_LIST_ALGO,
+	write_entry(NULL, &tlv->outer_entry, TLV_DIGEST_LIST_ALGO,
 		    (__u8 *)&_algo, sizeof(_algo));
+
+	_tlv_digest_type = __cpu_to_be16(TLV_DIGEST_TYPE_CONTENT);
+	write_entry(NULL, &tlv->outer_entry, TLV_DIGEST_LIST_DIGEST_TYPE,
+		    (__u8 *)&_tlv_digest_type, sizeof(_tlv_digest_type));
 
 	tlv->num_entries_entry = tlv->outer_entry;
 
 	_num_entries = 0;
-	write_entry(NULL, &tlv->outer_entry, DIGEST_LIST_NUM_ENTRIES,
+	write_entry(NULL, &tlv->outer_entry, TLV_DIGEST_LIST_NUM_ENTRIES,
 		    (__u8 *)&_num_entries, sizeof(_num_entries));
 	return tlv;
 }
@@ -156,10 +161,11 @@ int tlv_list_gen_add(int dirfd __unused, void *ptr, char *input)
 	outer_entry = tlv->outer_entry;
 	inner_entry = outer_entry;
 
-	write_entry(NULL, &inner_entry, DIGEST_LIST_ENTRY, NULL, 0);
-	write_entry(tlv->outer_entry, &inner_entry, DIGEST_LIST_ENTRY_DIGEST,
-		    digest, hash_digest_size[tlv->algo]);
-	write_entry(tlv->outer_entry, &inner_entry, DIGEST_LIST_ENTRY_PATH,
+	write_entry(NULL, &inner_entry, TLV_DIGEST_LIST_ENTRY, NULL, 0);
+	write_entry(tlv->outer_entry, &inner_entry,
+		    TLV_DIGEST_LIST_ENTRY_DIGEST, digest,
+		    hash_digest_size[tlv->algo]);
+	write_entry(tlv->outer_entry, &inner_entry, TLV_DIGEST_LIST_ENTRY_PATH,
 		    (__u8 *)input, strlen(input) + 1);
 
 	tlv->num_entries++;

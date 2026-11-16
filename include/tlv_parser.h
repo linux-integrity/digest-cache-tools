@@ -24,10 +24,14 @@
 #define pr_debug(fmt, ...) { }
 #endif
 
-typedef int (*callback)(void *callback_data, __u16 field,
-			const __u8 *field_data, __u32 field_len);
+typedef __u8 u8;
+typedef __u16 u16;
+typedef __u32 u32;
 
-int tlv_parse(callback callback, void *callback_data, const __u8 *data,
-	      size_t data_len, const char **fields, __u32 num_fields);
+typedef int (*tlv_callback)(void *callback_data, u16 field,
+			    const u8 *field_data, u32 field_len);
+
+int tlv_parse(tlv_callback callback, void *callback_data, const u8 *data,
+	      size_t data_len);
 
 #endif /* _TLV_PARSER_H */
