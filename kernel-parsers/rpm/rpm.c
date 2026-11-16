@@ -9,6 +9,7 @@
 
 #define pr_fmt(fmt) "digest_cache RPM PARSER: "fmt
 #include <linux/module.h>
+#include <linux/hex.h>
 #include <linux/digest_cache.h>
 
 #define RPMTAG_FILEDIGESTS 1035
@@ -183,7 +184,8 @@ static int digest_list_parse_rpm(struct digest_cache *digest_cache,
 		return -EINVAL;
 
 	ret = digest_cache_htable_init(digest_cache, digests_count,
-				       pkg_kernel_algo);
+				       pkg_kernel_algo,
+				       DIGEST_CACHE_TYPE_CONTENT);
 	if (ret < 0)
 		return ret;
 
@@ -208,7 +210,8 @@ static int digest_list_parse_rpm(struct digest_cache *digest_cache,
 		}
 
 		ret = digest_cache_htable_add(digest_cache, rpm_digest,
-					      pkg_kernel_algo);
+					      pkg_kernel_algo,
+					      DIGEST_CACHE_TYPE_CONTENT);
 		if (ret < 0)
 			return ret;
 
@@ -218,7 +221,7 @@ static int digest_list_parse_rpm(struct digest_cache *digest_cache,
 	return ret;
 }
 
-static struct parser rpm_parser = {
+static struct digest_list_parser rpm_parser = {
 	.name = "rpm",
 	.owner = THIS_MODULE,
 	.func = digest_list_parse_rpm,
