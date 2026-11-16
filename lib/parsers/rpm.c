@@ -52,7 +52,7 @@ int rpm_list_parse(const char *digest_list_path, __u8 *data __unused,
 	enum hash_algo algo = HASH_ALGO_MD5;
 	const char *digest_str, *basename, *dirname;
 	__u32 dirindex, fileflags, *pgp_algo_ptr;
-	char *digest_list_filename = strrchr(digest_list_path, '/') + 1;
+	const char *digest_list_filename = strrchr(digest_list_path, '/') + 1;
 	int digest_list_filename_len = strlen(digest_list_filename);
 	int ret;
 

@@ -116,7 +116,7 @@ void *tlv_list_gen_new(int __unused dirfd, char *input, char *output,
 	__u32 _num_entries;
 	int ret;
 
-	tlv = malloc(sizeof(*tlv));
+	tlv = calloc(1, sizeof(*tlv));
 	if (!tlv)
 		return NULL;
 

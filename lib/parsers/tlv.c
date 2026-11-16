@@ -99,7 +99,8 @@ static int parse_entry_path(struct tlv_parse_ctx *ctx,
 			    __u32 __unused field_data_len)
 {
 	char *entry_path = (char *)field_data;
-	char *digest_list_filename = strrchr(ctx->digest_list_path, '/') + 1;
+	const char *digest_list_filename =
+		strrchr(ctx->digest_list_path, '/') + 1;
 	int ret, digest_list_filename_len = strlen(digest_list_filename);
 
 	switch (ctx->op) {
