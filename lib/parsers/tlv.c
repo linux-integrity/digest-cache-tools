@@ -47,10 +47,14 @@ static int parse_digest_list_algo(struct tlv_parse_ctx *ctx,
 				  enum digest_list_fields __unused field,
 				  const __u8 *field_data, __u32 field_data_len)
 {
+	__u16 _algo;
+
 	if (field_data_len != sizeof(__u16))
 		return -EINVAL;
 
-	ctx->algo = __be16_to_cpu(*(__u16 *)field_data);
+	memcpy(&_algo, field_data, field_data_len);
+
+	ctx->algo = __be16_to_cpu(_algo);
 	return 0;
 }
 
