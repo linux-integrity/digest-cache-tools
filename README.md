@@ -348,5 +348,5 @@ Written by Roberto Sassu, <roberto.sassu at huawei.com\>.
 
 
 ## Copying
-Copyright (C) 2017-2024 Huawei Technologies Duesseldorf GmbH. Free use of this
+Copyright (C) 2017-2026 Huawei Technologies Duesseldorf GmbH. Free use of this
 software is granted under the terms of the GNU Public License 2.0 (GPLv2).

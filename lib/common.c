@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0
 /*
  * Copyright (C) 2005,2006,2007,2008 IBM Corporation
- * Copyright (C) 2017-2024 Huawei Technologies Duesseldorf GmbH
+ * Copyright (C) 2017-2026 Huawei Technologies Duesseldorf GmbH
  *
  * Author: Roberto Sassu <roberto.sassu@huawei.com>
  *
