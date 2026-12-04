@@ -171,12 +171,12 @@ automatically loaded by systemd at boot time.
 Measurement:
 
 ```
-measure func=DIGEST_LIST_CHECK template=ima-modsig pcr=12
+measure func=DIGEST_LIST_CHECK template=ima-modsig
 # Temporarily excluded as memfd is not properly handled.
 dont_measure fsmagic=0x01021994
-measure func=BPRM_CHECK digest_cache=content pcr=12
-measure func=MMAP_CHECK digest_cache=content pcr=12
-measure func=MODULE_CHECK digest_cache=content pcr=12
+measure func=BPRM_CHECK digest_cache=data pcr=12
+measure func=MMAP_CHECK digest_cache=data pcr=12
+measure func=MODULE_CHECK digest_cache=data pcr=12
 ```
 
 Appraisal:
@@ -185,9 +185,9 @@ Appraisal:
 appraise func=DIGEST_LIST_CHECK appraise_type=imasig|modsig
 # Temporarily excluded as memfd is not properly handled.
 dont_appraise fsmagic=0x01021994
-appraise func=BPRM_CHECK digest_cache=content
-appraise func=MMAP_CHECK digest_cache=content
-appraise func=MODULE_CHECK digest_cache=content
+appraise func=BPRM_CHECK digest_cache=data
+appraise func=MMAP_CHECK digest_cache=data
+appraise func=MODULE_CHECK digest_cache=data
 ```
 
 #### 5b. Existing policy
@@ -198,7 +198,7 @@ measured/appraised.
 For measurement:
 
 ```
-measure func=DIGEST_LIST_CHECK pcr=12
+measure func=DIGEST_LIST_CHECK
 ```
 
 For appraisal:
@@ -210,13 +210,13 @@ appraise func=DIGEST_LIST_CHECK appraise_type=imasig|modsig
 In addition, it is necessary to add:
 
 ```
-digest_cache=content pcr=12
+digest_cache=data pcr=12
 ```
 
 to the measurement rules for which the Integrity Digest Cache should be used, and:
 
 ```
-digest_cache=content
+digest_cache=data
 ```
 
 to the appraisal rules.
@@ -258,10 +258,10 @@ ima_appraise=log
 ### 8. Enable prefetching to make PCR predictable (optional)
 
 The steps above are not yet sufficient to make the PCR predictable. This can be
-achieved by setting the security.dig_prefetch xattr.
+achieved by setting the trusted.digest_cache.prefetch xattr.
 
 ```
-setfattr -n security.dig_prefetch -v 1 /etc/digest_lists
+setfattr -n trusted.digest_cache.prefetch -v 1 /etc/digest_lists
 ```
 
 The only problem of the prefetching mechanism is that it can degrade the
