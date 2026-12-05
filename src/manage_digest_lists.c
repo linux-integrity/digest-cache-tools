@@ -456,20 +456,12 @@ static int add_remove_seq_num(char *digest_list_dir, char *input, bool remove)
 			if (!strcmp(ftsent->fts_name, new_filename))
 				break;
 
-			if (remove) {
-				ret = unlinkat(dirfd, new_filename, 0);
-				if (ret < 0)
-					printf("Failed to unlink %s/%s, ret: %d\n",
-					       digest_list_dir, new_filename,
-					       ret);
-			}
-
-			ret = renameat(dirfd, ftsent->fts_name, dirfd,
-				       new_filename);
+			ret = linkat(dirfd, ftsent->fts_name, dirfd,
+				     new_filename, 0);
 			if (ret < 0) {
-				printf("Failed to rename %s/%s to %s/%s, ret: %d\n",
+				printf("Failed to hard link %s/%s to %s/%s, ret: %d\n",
 				       digest_list_dir, ftsent->fts_name,
-				       new_filename, digest_list_dir, ret);
+				       digest_list_dir, new_filename, ret);
 				break;
 			}
 
@@ -483,13 +475,11 @@ static int add_remove_seq_num(char *digest_list_dir, char *input, bool remove)
 				       new_digest_list_path,
 				       ops_str[OP_UPDATE_XATTR], ret);
 
-			if (!remove) {
-				ret = symlinkat(new_filename, dirfd, filename);
-				if (ret < 0)
-					printf("Failed to symlink %s/%s to %s/%s, ret: %d\n",
-					       digest_list_dir, filename,
-					       digest_list_dir, new_filename,
-					       ret);
+			ret = unlinkat(dirfd, ftsent->fts_name, 0);
+			if (ret < 0) {
+				printf("Failed to unlink %s/%s, ret: %d\n",
+				       digest_list_dir, ftsent->fts_name, ret);
+				break;
 			}
 
 			break;
