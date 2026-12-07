@@ -10,6 +10,7 @@
 
 #include <sys/mman.h>
 #include <sys/random.h>
+#include <sys/ioctl.h>
 #include <errno.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -27,6 +28,7 @@
 #include <openssl/sha.h>
 #include <openssl/evp.h>
 #include <asm/byteorder.h>
+#include <linux/fsverity.h>
 
 #include "common.h"
 
@@ -76,6 +78,21 @@ const int hash_digest_size[HASH_ALGO__LAST] = {
 	[HASH_ALGO_SM3_256]	= SM3256_DIGEST_SIZE,
 	[HASH_ALGO_STREEBOG_256] = STREEBOG256_DIGEST_SIZE,
 	[HASH_ALGO_STREEBOG_512] = STREEBOG512_DIGEST_SIZE,
+};
+
+const char * const digest_cache_types[DIGEST_CACHE_TYPE__LAST] = {
+	[DIGEST_CACHE_TYPE_CONTENT] = "content",
+	[DIGEST_CACHE_TYPE_FSVERITY] = "fsverity",
+};
+
+const enum digest_cache_types tlv_digest_types_map[TLV_DIGEST_TYPE__LAST] = {
+	[TLV_DIGEST_TYPE_CONTENT] = DIGEST_CACHE_TYPE_CONTENT,
+	[TLV_DIGEST_TYPE_FSVERITY] = DIGEST_CACHE_TYPE_FSVERITY,
+};
+
+const enum tlv_digest_types digest_cache_types_map[DIGEST_CACHE_TYPE__LAST] = {
+	[DIGEST_CACHE_TYPE_CONTENT] = TLV_DIGEST_TYPE_CONTENT,
+	[DIGEST_CACHE_TYPE_FSVERITY] = TLV_DIGEST_TYPE_FSVERITY,
 };
 
 int read_file(const char *path, size_t *len, unsigned char **data)
@@ -214,4 +231,48 @@ const char *digest_list_xattr_name(void)
 		return TESTING_XATTR;
 
 	return XATTR_NAME_DIGEST_LIST;
+}
+
+int measure_verity(const char *path, __u8 *digest, __u16 *algo, __u16 *size)
+{
+	struct {
+		struct fsverity_digest d;
+		__u8 buf[64];			/* SHA-512 at most */
+	} v = { .d.digest_size = sizeof(v.buf) };
+	int ret, fd;
+
+	fd = open(path, O_RDONLY);
+	if (fd < 0)
+		return -errno;
+
+	ret = ioctl(fd, FS_IOC_MEASURE_VERITY, &v);
+	if (ret == -1)
+		ret = -errno;
+
+	close(fd);
+
+	if (ret < 0)
+		return ret;
+
+	switch (v.d.digest_algorithm) {
+	case FS_VERITY_HASH_ALG_SHA256:
+		if (*algo != HASH_ALGO_SHA256)
+			return -EINVAL;
+
+		break;
+	case FS_VERITY_HASH_ALG_SHA512:
+		if (*algo != HASH_ALGO_SHA512)
+			return -EINVAL;
+
+		break;
+	default:
+		return -EINVAL;
+	}
+
+	if (v.d.digest_size != hash_digest_size[*algo])
+		return -EINVAL;
+
+	*size = v.d.digest_size;
+	memcpy(digest, v.d.digest, v.d.digest_size);
+	return 0;
 }

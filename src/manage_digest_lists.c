@@ -102,7 +102,8 @@ static int generator_add(struct generator *generator, int dirfd,
 
 static int gen_digest_list(char *digest_list_format, char *digest_list_dir,
 			   char *input, int input_is_list, char *output,
-			   enum hash_algo algo)
+			   enum hash_algo algo,
+			   enum digest_cache_types digest_type)
 {
 	struct generator *generator;
 	void *ptr = NULL;
@@ -133,7 +134,7 @@ static int gen_digest_list(char *digest_list_format, char *digest_list_dir,
 	}
 
 	if (generator->new) {
-		ptr = generator->new(dirfd, input, output, algo);
+		ptr = generator->new(dirfd, input, output, algo, digest_type);
 		if (!ptr) {
 			ret = -ENOMEM;
 			goto out;
@@ -525,6 +526,7 @@ static void usage(char *progname)
 	       "\t\tadd-seqnum: prepend a sequence number to each digest list file name\n"
 	       "\t\trm-seqnum: remove sequence number from each digest list file name\n"
 	       "\t-O <output>: output file name of the digest list (in addition to <format>-)\n"
+	       "\t-y <digest type>: digest type (default: content)\n"
 	       "\t-t: testing mode\n"
 	       "\t-h: display help\n");
 }
@@ -534,12 +536,13 @@ int main(int argc, char *argv[])
 	char *digest_list_dir = NULL, *digest_list_format = NULL, *input = NULL;
 	char *output = NULL;
 	enum hash_algo algo = HASH_ALGO_SHA256;
+	enum digest_cache_types digest_type = DIGEST_CACHE_TYPE_CONTENT;
 	enum ops op = OP__LAST;
 	struct stat st;
 	int c, i;
 	int ret, input_is_list = 0;
 
-	while ((c = getopt(argc, argv, "d:i:La:f:o:O:th")) != -1) {
+	while ((c = getopt(argc, argv, "d:i:La:f:o:O:y:th")) != -1) {
 		switch (c) {
 		case 'd':
 			digest_list_dir = optarg;
@@ -575,6 +578,16 @@ int main(int argc, char *argv[])
 		case 'O':
 			output = optarg;
 			break;
+		case 'y':
+			for (i = 0; i < DIGEST_CACHE_TYPE__LAST; i++)
+				if (!strcmp(digest_cache_types[i], optarg))
+					break;
+			if (i == DIGEST_CACHE_TYPE__LAST) {
+				printf("Invalid digest type %s\n", optarg);
+				return -EINVAL;
+			}
+			digest_type = i;
+			break;
 		case 't':
 			testing = true;
 			break;
@@ -609,7 +622,8 @@ int main(int argc, char *argv[])
 		}
 
 		ret = gen_digest_list(digest_list_format, digest_list_dir,
-				      input, input_is_list, output, algo);
+				      input, input_is_list, output, algo,
+				      digest_type);
 		break;
 	case OP_SHOW:
 	case OP_ADD_XATTR:

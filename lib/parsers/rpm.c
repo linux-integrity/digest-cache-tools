@@ -128,8 +128,9 @@ int rpm_list_parse(const char *digest_list_path, __u8 *data __unused,
 
 		switch (op) {
 		case OP_SHOW:
-			printf("%s:%s %s\n", hash_algo_name[algo], digest_str,
-			       file_path);
+			printf("%s:%s %s %s\n", hash_algo_name[algo],
+				digest_str, file_path,
+				digest_cache_types[DIGEST_CACHE_TYPE_CONTENT]);
 			ret = 0;
 			break;
 		case OP_UPDATE_XATTR:

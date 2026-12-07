@@ -12,7 +12,8 @@
 #include <errno.h>
 
 void *tlv_list_gen_new(int dirfd, char *input, char *output,
-		       enum hash_algo algo);
+		       enum hash_algo algo,
+		       enum digest_cache_types digest_type);
 int tlv_list_gen_add(int dirfd, void *ptr, char *input);
 void tlv_list_gen_close(void *ptr);
 

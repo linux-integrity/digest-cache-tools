@@ -53,6 +53,9 @@ OPTIONS
 -O <output>::
 	output file name of the digest list (in addition to <format>-)
 
+-y <digest type>::
+	digest type (default: content)
+
 -t::
 	testing mode
 

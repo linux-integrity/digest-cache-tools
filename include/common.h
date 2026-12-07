@@ -15,6 +15,7 @@
 #include <sys/stat.h>
 #include <linux/types.h>
 #include <linux/hash_info.h>
+#include <linux/tlv_digest_list.h>
 
 #define MD5_DIGEST_SIZE 16
 #define SHA1_DIGEST_SIZE 20
@@ -79,12 +80,19 @@ struct module_signature {
 	__be32	sig_len;	/* Length of signature data */
 };
 
+enum digest_cache_types {
+	DIGEST_CACHE_TYPE_CONTENT,
+	DIGEST_CACHE_TYPE_FSVERITY,
+	DIGEST_CACHE_TYPE__LAST
+};
+
 enum ops { OP_GEN, OP_SHOW, OP_ADD_XATTR, OP_RM_XATTR, OP_UPDATE_XATTR,
 	   OP_ADD_SEQNUM, OP_RM_SEQNUM, OP__LAST };
 
 struct generator {
 	const char *name;
-	void *(*new)(int dirfd, char *input, char *output, enum hash_algo algo);
+	void *(*new)(int dirfd, char *input, char *output, enum hash_algo algo,
+		     enum digest_cache_types digest_type);
 	int (*add)(int dirfd, void *ptr, char *input);
 	void (*close)(void *ptr);
 };
@@ -98,6 +106,11 @@ struct parser {
 extern const char *ops_str[OP__LAST];
 extern const char *const hash_algo_name[HASH_ALGO__LAST];
 extern const int hash_digest_size[HASH_ALGO__LAST];
+extern const char * const digest_cache_types[DIGEST_CACHE_TYPE__LAST];
+extern const enum digest_cache_types
+	tlv_digest_types_map[TLV_DIGEST_TYPE__LAST];
+extern const enum tlv_digest_types
+	digest_cache_types_map[DIGEST_CACHE_TYPE__LAST];
 extern bool testing;
 
 int read_file(const char *path, size_t *len, unsigned char **data);
@@ -106,5 +119,6 @@ int calc_file_digest(__u8 *digest, const char *path, enum hash_algo algo);
 ssize_t _write(int fd, __u8 *buf, size_t buf_len);
 size_t strip_modsig(__u8 *data, size_t data_len);
 const char *digest_list_xattr_name(void);
+int measure_verity(const char *path, __u8 *digest, __u16 *algo, __u16 *size);
 
 #endif /* _COMMON_H */

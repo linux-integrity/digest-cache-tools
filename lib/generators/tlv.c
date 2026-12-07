@@ -22,7 +22,6 @@
 #include <string.h>
 #include <linux/hash_info.h>
 #include <linux/xattr.h>
-#include <linux/tlv_digest_list.h>
 #include <asm/byteorder.h>
 
 #include "tlv_parser.h"
@@ -34,6 +33,7 @@ struct tlv_struct {
 	struct tlv_entry *num_entries_entry;
 	struct tlv_entry *outer_entry;
 	enum hash_algo algo;
+	enum digest_cache_types digest_type;
 	__u32 num_entries;
 	int fd;
 };
@@ -108,7 +108,7 @@ static void write_entry(struct tlv_entry *outer_entry, struct tlv_entry **entry,
 }
 
 void *tlv_list_gen_new(int __unused dirfd, char *input, char *output,
-		       enum hash_algo algo)
+		       enum hash_algo algo, enum digest_cache_types digest_type)
 {
 	struct tlv_struct *tlv;
 	__u16 _tlv_digest_type;
@@ -128,12 +128,13 @@ void *tlv_list_gen_new(int __unused dirfd, char *input, char *output,
 
 	tlv->outer_entry = (struct tlv_entry *)tlv->digest_list;
 	tlv->algo = algo;
+	tlv->digest_type = digest_type;
 
 	_algo = __cpu_to_be16(algo);
 	write_entry(NULL, &tlv->outer_entry, TLV_DIGEST_LIST_ALGO,
 		    (__u8 *)&_algo, sizeof(_algo));
 
-	_tlv_digest_type = __cpu_to_be16(TLV_DIGEST_TYPE_CONTENT);
+	_tlv_digest_type = __cpu_to_be16(digest_cache_types_map[digest_type]);
 	write_entry(NULL, &tlv->outer_entry, TLV_DIGEST_LIST_DIGEST_TYPE,
 		    (__u8 *)&_tlv_digest_type, sizeof(_tlv_digest_type));
 
@@ -150,9 +151,22 @@ int tlv_list_gen_add(int dirfd __unused, void *ptr, char *input)
 	struct tlv_struct *tlv = (struct tlv_struct *)ptr;
 	__u8 digest[SHA512_DIGEST_SIZE];
 	struct tlv_entry *outer_entry, *inner_entry;
+	__u16 verity_algo = tlv->algo;
+	__u16 verity_size = hash_digest_size[tlv->algo];
 	int ret;
 
-	ret = calc_file_digest(digest, input, tlv->algo);
+	switch (tlv->digest_type) {
+	case DIGEST_CACHE_TYPE_CONTENT:
+		ret = calc_file_digest(digest, input, tlv->algo);
+		break;
+	case DIGEST_CACHE_TYPE_FSVERITY:
+		ret = measure_verity(input, digest, &verity_algo, &verity_size);
+		break;
+	default:
+		ret = -EINVAL;
+		break;
+	}
+
 	if (ret < 0) {
 		printf("Cannot calculate digest of %s\n", input);
 		return ret;

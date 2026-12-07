@@ -32,6 +32,7 @@ struct tlv_parse_ctx {
 	size_t digest_list_path_len;
 	__u32 parsed_num_entries;
 	enum hash_algo algo;
+	enum digest_cache_types digest_type;
 	enum ops op;
 };
 
@@ -47,6 +48,28 @@ static int parse_digest_list_algo(struct tlv_parse_ctx *ctx,
 	memcpy(&_algo, field_data, field_data_len);
 
 	ctx->algo = __be16_to_cpu(_algo);
+	if (ctx->algo >= HASH_ALGO__LAST)
+		return -EBADMSG;
+
+	return 0;
+}
+
+static int
+parse_digest_list_digest_type(struct tlv_parse_ctx *ctx,
+			      enum tlv_digest_list_fields __unused field,
+			      const __u8 *field_data, __u32 field_data_len)
+{
+	u16 _tlv_digest_type, tlv_digest_type;
+
+	if (field_data_len != sizeof(__u16))
+		return -EINVAL;
+
+	memcpy(&_tlv_digest_type, field_data, field_data_len);
+	tlv_digest_type = __be16_to_cpu(_tlv_digest_type);
+	if (tlv_digest_type >= TLV_DIGEST_TYPE__LAST)
+		return -EBADMSG;
+
+	ctx->digest_type = tlv_digest_types_map[tlv_digest_type];
 	return 0;
 }
 
@@ -81,7 +104,8 @@ static int parse_entry_path(struct tlv_parse_ctx *ctx,
 
 	switch (ctx->op) {
 	case OP_SHOW:
-		printf(" %s\n", entry_path);
+		printf(" %s %s\n", entry_path,
+		       digest_cache_types[ctx->digest_type]);
 		ret = 0;
 		break;
 	case OP_UPDATE_XATTR:
@@ -161,6 +185,10 @@ static int digest_list_callback(void *callback_data, __u16 field,
 	case TLV_DIGEST_LIST_ALGO:
 		ret = parse_digest_list_algo(ctx, field, field_data,
 					     field_data_len);
+		break;
+	case TLV_DIGEST_LIST_DIGEST_TYPE:
+		ret = parse_digest_list_digest_type(ctx, field, field_data,
+						    field_data_len);
 		break;
 	case TLV_DIGEST_LIST_ENTRY:
 		ret = parse_digest_list_entry(ctx, field, field_data,
