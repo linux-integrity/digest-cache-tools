@@ -340,7 +340,9 @@ beginning of the boot.
 
 Additional packages can be installed. The included rpm plugin digest_cache
 automatically creates the rpm digest list and sets the digest_list xattr on new
-files. Thus, IMA is able to measure/appraise new software with digest lists.
+files. It must be enabled manually in /usr/lib/rpm/macros.d/macros.digest_cache.
+If the plugin is enabled, IMA is able to measure/appraise new software with
+digest lists.
 
 
 ## Author
